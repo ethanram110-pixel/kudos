@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="grid">
+  <section class="card">
+    <h2>Give kudos</h2>
+    <form method="post" action="{{ url_for('main.submit_kudos') }}" id="kudos-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="recipient_id">Colleague</label>
+      <select id="recipient_id" name="recipient_id" required>
+        <option value="">Choose a colleague…</option>
+        {% for c in colleagues %}
+          <option value="{{ c['id'] }}" {% if form.recipient_id|string == c['id']|string %}selected{% endif %}>{{ c['name'] }}</option>
+        {% endfor %}
+      </select>
+      <label for="message">Message</label>
+      <textarea id="message" name="message" rows="4" maxlength="{{ config.MESSAGE_MAX_LENGTH }}"
+                placeholder="Say thanks for something specific…" required>{{ form.message }}</textarea>
+      <div class="counter"><span id="count">{{ form.message|length }}</span>/{{ config.MESSAGE_MAX_LENGTH }}</div>
+      <button type="submit" class="primary">Send kudos</button>
+    </form>
+  </section>
+
+  <section class="feed">
+    <h2>Recent kudos</h2>
+    {% for k in feed %}
+      <article class="card kudos">
+        <p class="kudos-head"><strong>{{ k['giver'] }}</strong> → <strong>{{ k['recipient'] }}</strong></p>
+        <p class="kudos-msg">{{ k['message'] }}</p>
+        <p class="kudos-time">{{ k['created_at']|nicetime }}</p>
+      </article>
+    {% else %}
+      <p class="empty">No kudos yet. Be the first to thank someone!</p>
+    {% endfor %}
+    <nav class="pager">
+      {% if page > 1 %}<a href="{{ url_for('main.dashboard', page=page-1) }}">← Newer</a>{% endif %}
+      {% if has_next %}<a href="{{ url_for('main.dashboard', page=page+1) }}">Older →</a>{% endif %}
+    </nav>
+  </section>
+</div>
+<script>
+  const box = document.getElementById("message");
+  const count = document.getElementById("count");
+  box.addEventListener("input", () => { count.textContent = box.value.length; });
+</script>
+{% endblock %}

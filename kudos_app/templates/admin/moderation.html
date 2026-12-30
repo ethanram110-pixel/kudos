@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Moderation{% endblock %}
+{% block content %}
+<h1>Moderation</h1>
+<p class="hint">Hidden kudos are removed from the feed but kept for audit. A reason is required.</p>
+{% for k in kudos %}
+  <article class="card kudos {% if not k['is_visible'] %}hidden-kudos{% endif %}">
+    <p class="kudos-head">
+      <span class="badge {{ 'badge-ok' if k['is_visible'] else 'badge-hidden' }}">{{ 'Visible' if k['is_visible'] else 'Hidden' }}</span>
+      #{{ k['id'] }} · <strong>{{ k['giver'] }}</strong> → <strong>{{ k['recipient'] }}</strong>
+      · {{ k['created_at']|nicetime }}
+    </p>
+    <p class="kudos-msg">{{ k['message'] }}</p>
+    {% if k['is_visible'] %}
+      <form method="post" action="{{ url_for('admin.hide', kudos_id=k['id']) }}" class="mod-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="sr-only" for="reason-{{ k['id'] }}">Reason</label>
+        <input id="reason-{{ k['id'] }}" name="reason" placeholder="Reason for hiding (required)" maxlength="500" required>
+        <button type="submit" class="danger">Hide</button>
+      </form>
+    {% else %}
+      <p class="mod-note">Hidden by {{ k['moderator'] or 'unknown' }} on {{ k['moderated_at']|nicetime }}: “{{ k['reason_for_moderation'] }}”</p>
+      <form method="post" action="{{ url_for('admin.restore', kudos_id=k['id']) }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Restore</button>
+      </form>
+    {% endif %}
+  </article>
+{% else %}
+  <p class="empty">No kudos to moderate.</p>
+{% endfor %}
+<nav class="pager">
+  {% if page > 1 %}<a href="{{ url_for('admin.moderation', page=page-1) }}">← Newer</a>{% endif %}
+  {% if has_next %}<a href="{{ url_for('admin.moderation', page=page+1) }}">Older →</a>{% endif %}
+</nav>
+{% endblock %}
